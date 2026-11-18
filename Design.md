@@ -309,19 +309,442 @@ public void terminate() {
 
 ## Strategy pattern
 
-> **TODO (Rafael):** write this section in the same format as the Observer and Facade sections above: what the pattern is, where it is used (class names linked to the API Reference), a class diagram, an annotated code snippet, the benefits here, and how it follows SOLID. Classes: `Exporter`, `JsonExporter`, `PdfExporter`. Delete this note when done.
+### What the pattern is
 
+The Strategy pattern puts each way of doing a job in its own class behind one shared interface. The code that needs the job done (the **context**) only talks to the interface, so the way it is done can be swapped without changing the context. Each class that does the job one way is a **concrete strategy**.
+
+### Where it is used
+
+The job here is "save a session's report to a file". There are two ways of doing it, JSON and PDF.
+
+| Role | Class | What it does |
+|---|---|---|
+| **Strategy** | [`Exporter`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/Exporter.java) | The interface. One method, [`export()`](API-Reference#exporterexport), saves a report and returns the file |
+| **Concrete strategy** | [`JsonExporter`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/JsonExporter.java) | Saves the session as a JSON file with Gson |
+| **Concrete strategy** | [`PdfExporter`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/PdfExporter.java) | Saves the session as a PDF report with OpenPDF |
+| **Context** | [`ExportCommand`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/ExportCommand.java) | Keeps a `List<Exporter>` and calls `export()` on each one without knowing which kind it is |
+| **Client** | [`TelemetryExtension`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/TelemetryExtension.java) | Creates the strategies once in `startup()` and decides which ones each kind of export uses |
+
+Both concrete strategies extend [`AbstractExporter`](API-Reference#abstractexporter), which is the [Template Method](#template-method-pattern) part of the design. The two patterns work together: Strategy decides **which** format is written, and Template Method decides **the order** every format is written in.
+
+### Class diagram
+
+```mermaid
+classDiagram
+    direction LR
+    class Exporter {
+        <<interface>>
+        +export(summary, folder, name) File
+    }
+    class AbstractExporter {
+        <<abstract>>
+        +export(summary, folder, name) File
+    }
+    class JsonExporter
+    class PdfExporter
+    class ExportCommand {
+        -exporters : List~Exporter~
+        +execute()
+    }
+    class TelemetryExtension {
+        +startup(bluej)
+    }
+    Exporter <|.. AbstractExporter : implements
+    AbstractExporter <|-- JsonExporter : extends
+    AbstractExporter <|-- PdfExporter : extends
+    ExportCommand o-- "1..*" Exporter : runs each
+    TelemetryExtension ..> JsonExporter : creates
+    TelemetryExtension ..> PdfExporter : creates
+```
+
+`ExportCommand` only has an arrow to the `Exporter` interface. It has no arrow to `JsonExporter` or `PdfExporter`, which is the point of the pattern.
+
+### How it works
+
+1. **Create the strategies once.** `TelemetryExtension.startup()` makes one `JsonExporter` and one `PdfExporter`.
+2. **Pick the strategies for each job.** A full report (the Tools menu snapshot and the final report) uses both. The autosave every 60 seconds only uses the JSON one, so it stays quick.
+3. **Run them the same way.** When an export runs, `ExportCommand` loops over its list and calls `export()` on each one. It never checks which kind it has.
+
+### Code
+
+#### Choosing the strategies
+
+From [`TelemetryExtension.startup()`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/TelemetryExtension.java) (excerpt):
+
+```java
+JsonExporter json = new JsonExporter();
+PdfExporter pdf = new PdfExporter();
+
+exporters = new ArrayList<>();
+exporters.add(json);
+exporters.add(pdf);
+
+// autosave only needs the json
+List<Exporter> autosaveExporters = new ArrayList<>();
+autosaveExporters.add(json);
+```
+
+- This is the only place in the plugin that names the concrete classes.
+- Both lists are typed as `List<Exporter>`, the interface, so everything after this point only sees the strategy.
+- The autosave and the full report use the same context class with a different set of strategies. Nothing else had to change to make the autosave JSON only.
+
+#### Using the strategies
+
+From [`ExportCommand.execute()`](API-Reference#exportcommandexecute):
+
+```java
+SessionSummary summary = aggregator.summarise(buffer.getEvents(), System.currentTimeMillis());
+
+for (Exporter exporter : exporters) {
+    try {
+        File file = exporter.export(summary, folder, name);
+        System.out.println("[Telemetry] saved " + file.getPath());
+    } catch (Exception e) {
+        // one bad export shouldnt stop the others or crash the export thread
+        System.out.println("[Telemetry] export failed: " + e);
+    }
+}
+```
+
+- The totals are worked out once by [`SessionAggregator`](API-Reference#sessionaggregator), then every strategy gets the same [`SessionSummary`](API-Reference#sessionsummary).
+- The loop calls `export()` through the interface. There is no `if` or `instanceof` on the format.
+- Each strategy is wrapped in its own `try`, so if the PDF fails the JSON is still saved.
+
+### Benefits of using the pattern here
+
+- **New formats without touching the export code.** A CSV or HTML report would be a new class that implements `Exporter` plus one line in `startup()`. `ExportCommand`, `ExportRunner` and the menu do not change.
+- **Each format is self-contained.** Everything about Gson is in `JsonExporter` and everything about OpenPDF is in `PdfExporter`. A change to the PDF layout cannot break the JSON.
+- **Different jobs, different strategies.** The autosave uses only JSON and the full report uses both, with the same context class.
+- **Easy to test.** Each exporter is tested on its own with a fake summary and a temporary folder ([`JsonExporterTest`](Testing), [`PdfExporterTest`](Testing)), and `ExportCommandTest` checks that one failing exporter does not stop the others.
+
+### SOLID
+
+| Principle | How this design follows it |
+|---|---|
+| **S**ingle Responsibility | Each exporter has one job, writing one format. Working out the totals is done by `SessionAggregator`, not by the exporters. |
+| **O**pen/Closed | New formats are added as new classes. `ExportCommand` is closed for modification. |
+| **L**iskov Substitution | `JsonExporter` and `PdfExporter` can be used anywhere an `Exporter` is expected. Both create the folder if needed, replace an old file with the same name and return the file they wrote, as the `Exporter` JavaDoc says. |
+| **I**nterface Segregation | `Exporter` has one method. A new format only has to provide what it actually needs. |
+| **D**ependency Inversion | `ExportCommand` depends on the `Exporter` abstraction, and the concrete classes are only created in `startup()`. |
+
+### Trade-offs
+
+- **The client still names the concrete classes.** `TelemetryExtension` creates `JsonExporter` and `PdfExporter` itself. This is the one place that has to change when a format is added.
+- **Every format gets the same summary.** If a future format needed data the summary does not have, `SessionSummary` and `SessionAggregator` would need a new field as well.
 
 ## Template Method pattern
 
-> **TODO (Rafael):** write this section in the same format as the Observer and Facade sections above: what the pattern is, where it is used (class names linked to the API Reference), a class diagram, an annotated code snippet, the benefits here, and how it follows SOLID. Classes: `AbstractExporter`. Delete this note when done.
+### What the pattern is
 
+The Template Method pattern fixes the order of the steps of a job in one method of a parent class (the **template method**), and lets subclasses fill in how each step is done. Steps every subclass must provide are **abstract**. Steps that are optional are **hooks**, which do nothing unless a subclass overrides them. The parent class calls the subclass, not the other way round. This is called the Hollywood principle: "don't call us, we'll call you".
+
+### Where it is used
+
+Every report is written in the same order: open the file, write the session details, write the compile details, write the optional parts, then save. Only how each part is written changes between JSON and PDF.
+
+| Role | Class or method |
+|---|---|
+| **Abstract class** | [`AbstractExporter`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/AbstractExporter.java) |
+| **Template method** | [`AbstractExporter.export()`](API-Reference#abstractexporterexport), which is `final` so no subclass can change the order |
+| **Abstract steps** | [`getExtension()`](API-Reference#abstractexportergetextension), [`start()`](API-Reference#abstractexporterstart), [`writeSessionInfo()`](API-Reference#abstractexporterwritesessioninfo), [`writeCompileInfo()`](API-Reference#abstractexporterwritecompileinfo), [`finish()`](API-Reference#abstractexporterfinish) |
+| **Hooks** | [`writeRunInfo()`](API-Reference#abstractexporterwriteruninfo), [`writeTimeline()`](API-Reference#abstractexporterwritetimeline), [`writeEvents()`](API-Reference#abstractexporterwriteevents) |
+| **Concrete classes** | [`JsonExporter`](API-Reference#jsonexporter), [`PdfExporter`](API-Reference#pdfexporter) |
+
+Which steps each subclass fills in:
+
+| Step | Kind | `JsonExporter` | `PdfExporter` |
+|---|---|---|---|
+| `getExtension()` | abstract | `json` | `pdf` |
+| `start(file)` | abstract | Starts an empty JSON object | Opens an A4 PDF and adds the title |
+| `writeSessionInfo()` | abstract | `student_id`, `project_name`, times, active and idle time, edits | Header lines and the "Active vs idle time" table |
+| `writeCompileInfo()` | abstract | Compile totals, `error_counts`, `compile_intervals` | "Errors by code" table and bar chart |
+| `writeRunInfo()` | hook | `run_summary` | "Program runs" table |
+| `writeTimeline()` | hook | not used | "Class and method timeline" table |
+| `writeEvents()` | hook | `events`, every event in the session | not used |
+| `finish()` | abstract | Writes the JSON text to the file | Closes the PDF |
+
+### Class diagram
+
+```mermaid
+classDiagram
+    class Exporter {
+        <<interface>>
+        +export(summary, folder, name) File
+    }
+    class AbstractExporter {
+        <<abstract>>
+        +export(summary, folder, name) File
+        #getExtension() String*
+        #start(file)*
+        #writeSessionInfo(summary)*
+        #writeCompileInfo(summary)*
+        #finish()*
+        #writeRunInfo(summary)
+        #writeTimeline(summary)
+        #writeEvents(summary)
+    }
+    class JsonExporter {
+        -file : File
+        -root : JsonObject
+        #getExtension() String
+        #start(file)
+        #writeSessionInfo(summary)
+        #writeCompileInfo(summary)
+        #writeRunInfo(summary)
+        #writeEvents(summary)
+        #finish()
+    }
+    class PdfExporter {
+        -document : Document
+        -writer : PdfWriter
+        #getExtension() String
+        #start(file)
+        #writeSessionInfo(summary)
+        #writeCompileInfo(summary)
+        #writeRunInfo(summary)
+        #writeTimeline(summary)
+        #finish()
+    }
+    Exporter <|.. AbstractExporter : implements
+    AbstractExporter <|-- JsonExporter : extends
+    AbstractExporter <|-- PdfExporter : extends
+```
+
+Methods marked `*` are abstract. `#` means protected, so only the class and its subclasses can call the steps. `export()` is `final` in the code. Each subclass only lists the steps it overrides, so the hooks it leaves out (`writeTimeline()` in `JsonExporter`, `writeEvents()` in `PdfExporter`) use the empty version from `AbstractExporter`.
+
+### How it works
+
+1. `ExportCommand` calls `export()` on an exporter.
+2. `export()` makes the folder and works out the file name from `getExtension()`.
+3. It then calls each step in the fixed order. Each call goes to the subclass's version if it has one, or to the empty hook in `AbstractExporter` if not.
+4. `finish()` is always last, so the file is complete when `export()` returns it.
+
+### Code
+
+From [`AbstractExporter.export()`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/AbstractExporter.java):
+
+```java
+@Override
+public final File export(SessionSummary summary, File folder, String name) throws IOException {
+    folder.mkdirs();
+    File file = new File(folder, name + "." + getExtension());
+
+    start(file);
+    writeSessionInfo(summary);
+    writeCompileInfo(summary);
+    writeRunInfo(summary);
+    writeTimeline(summary);
+    writeEvents(summary);
+    finish();
+
+    return file;
+}
+
+// hooks, they do nothing unless a subclass needs that part
+protected void writeRunInfo(SessionSummary summary) throws IOException {
+}
+```
+
+- `final` means no subclass can reorder, skip or add steps. The order lives in one place.
+- The subclasses never call `export()`'s steps themselves. The parent calls them (Hollywood principle).
+- The hooks have empty bodies, so `JsonExporter` does not need an empty `writeTimeline()` and `PdfExporter` does not need an empty `writeEvents()`.
+
+A hook being filled in, from [`PdfExporter.writeRunInfo()`](API-Reference#pdfexporterwriteruninfo) (excerpt):
+
+```java
+@Override
+protected void writeRunInfo(SessionSummary summary) throws IOException {
+    add(heading("Program runs"));
+
+    if (summary.getTotalRuns() == 0) {
+        add(new Paragraph("No methods or constructors were run this session.", TEXT_FONT));
+        return;
+    }
+    // ... one header row and one row of counts ...
+}
+```
+
+- The "Program runs" section was added to the PDF late in the project by overriding this one hook. `AbstractExporter` and `JsonExporter` did not change. This is the Open/Closed principle in practice.
+
+### Benefits of using the pattern here
+
+- **The order is written once.** Without the template method, both exporters would repeat the same seven calls in the same order, and the two copies could drift apart.
+- **Both reports always have the same structure.** Session details come first, then compiles, then runs, so the JSON and PDF describe the session in the same order.
+- **Optional parts stay optional.** Hooks let each format skip parts that do not suit it without writing empty methods.
+- **Safe to extend.** A new section is a new hook in `AbstractExporter` plus an override in the formats that need it. The worst case PDF is checked by `PdfExporterPageLimitTest`, so a new section that pushes the report past 2 pages is caught straight away.
+
+### SOLID
+
+| Principle | How this design follows it |
+|---|---|
+| **S**ingle Responsibility | `AbstractExporter` only decides the order. Each subclass only decides how its format writes each part. |
+| **O**pen/Closed | New sections and new formats are added by overriding steps. `export()` is `final` and never edited for a new format. |
+| **L**iskov Substitution | Both subclasses keep the contract of each step, for example `finish()` leaves a complete file, so either one works wherever an `AbstractExporter` or `Exporter` is used. |
+| **I**nterface Segregation | Subclasses only override the hooks they need. Nothing forces `JsonExporter` to have a timeline or `PdfExporter` to list every event. |
+| **D**ependency Inversion | The template method depends on its own abstract steps, not on JSON or PDF code. |
+
+### Trade-offs
+
+- **The order is the same for every format.** A format that needed a different order would not fit this design without changing `export()`.
+- **The exporters keep state between steps.** `JsonExporter` keeps its JSON object and `PdfExporter` keeps its open document from `start()` to `finish()`, so one exporter must not run two exports at the same time. This is safe because every export runs on the one [`ExportRunner`](#command-pattern) thread.
 
 ## Command pattern
 
-> **TODO (Rafael):** write this section in the same format as the Observer and Facade sections above: what the pattern is, where it is used (class names linked to the API Reference), a class diagram, an annotated code snippet, the benefits here, and how it follows SOLID. Classes: `Command`, `ExportCommand`, `ExportRunner`. Delete this note when done.
+### What the pattern is
 
+The Command pattern turns a request into an object. The object that wants something done (the **client**) creates a **command** and hands it to an **invoker**, which decides when to run it by calling `execute()`. The command knows which objects actually do the work (the **receivers**). The client does not have to wait for the work or know how it is done.
 
+### Where it is used
+
+Saving a report can take a moment, especially the PDF. If it ran on BlueJ's window thread, BlueJ would freeze while the file was written. So each export is turned into a command and run on a separate background thread.
+
+| Role | Class | What it does |
+|---|---|---|
+| **Command** | [`Command`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/Command.java) | Interface with one method, [`execute()`](API-Reference#commandexecute) |
+| **Concrete command** | [`ExportCommand`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/ExportCommand.java) | One export job: copy the events, work out the totals, write each file |
+| **Invoker** | [`ExportRunner`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/ExportRunner.java) | Keeps a queue of commands and runs them one at a time on its own thread |
+| **Client** | [`TelemetryMenu`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/TelemetryMenu.java) | Creates a snapshot command when the Tools menu item is clicked |
+| **Client** | [`AutosaveTimer`](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/report/AutosaveTimer.java) | Creates an autosave command every 60 seconds |
+| **Client** | [`TelemetryExtension.terminate()`](API-Reference#telemetryextensionterminate) | Creates the final report command when BlueJ closes |
+| **Receivers** | [`EventBuffer`](API-Reference#eventbuffer), [`SessionAggregator`](API-Reference#sessionaggregator) and the [exporters](#strategy-pattern) | Give the events, work out the totals and write the files |
+
+Every client gets the folder and file name for its command from [`ReportLocation`](API-Reference#reportlocation), so all reports go into the open project's folder and are named after the project.
+
+### Class diagram
+
+```mermaid
+classDiagram
+    class Command {
+        <<interface>>
+        +execute()
+    }
+    class ExportCommand {
+        -buffer : EventBuffer
+        -exporters : List~Exporter~
+        -folder : File
+        -name : String
+        +execute()
+    }
+    class ExportRunner {
+        -queue : LinkedBlockingQueue~Command~
+        +start()
+        +submit(command)
+        +run()
+        +finish(lastCommand, maxWaitMillis)
+    }
+    class TelemetryMenu {
+        +handle(event)
+    }
+    class AutosaveTimer {
+        +run()
+    }
+    class TelemetryExtension {
+        +terminate()
+    }
+    class EventBuffer
+    class Exporter {
+        <<interface>>
+    }
+    Command <|.. ExportCommand : implements
+    ExportRunner o-- "0..*" Command : queue
+    TelemetryMenu ..> ExportCommand : creates
+    AutosaveTimer ..> ExportCommand : creates
+    TelemetryExtension ..> ExportCommand : creates
+    TelemetryMenu --> ExportRunner : submit()
+    AutosaveTimer --> ExportRunner : submit()
+    TelemetryExtension --> ExportRunner : finish()
+    ExportCommand --> EventBuffer : reads
+    ExportCommand --> Exporter : runs
+```
+
+`ExportRunner` only knows the `Command` interface. It never sees `ExportCommand`, the buffer or the exporters.
+
+### How it works
+
+1. **Start.** `TelemetryExtension.startup()` creates one `ExportRunner` and calls `start()`, which starts the `telemetry-export` thread.
+2. **Create and hand over.** A client makes an `ExportCommand` with the buffer, the exporters, the folder and the name, then calls `submit()`. `submit()` only adds it to the queue and returns straight away, so BlueJ's window never waits.
+3. **Run in order.** The export thread takes commands off the queue one at a time and calls `execute()`. Because there is one thread, two reports are never written at the same time.
+4. **Finish on close.** When BlueJ closes, `terminate()` calls `finish()` with the final report command. The runner runs anything still waiting, then the final report, and BlueJ waits up to 10 seconds for it.
+
+### Code
+
+#### Creating and handing over a command
+
+From [`TelemetryMenu.handle()`](API-Reference#telemetrymenuhandle), which runs on BlueJ's window thread when the menu item is clicked:
+
+```java
+File folder = location.getFolder();
+String name = location.nameWithTime("snapshot");
+runner.submit(new ExportCommand(buffer, exporters, folder, name));
+
+// show() instead of showAndWait() so the bluej window doesnt get blocked
+Alert alert = new Alert(Alert.AlertType.INFORMATION);
+alert.setHeaderText("Telemetry report export started");
+alert.setContentText("Saving " + name + ".json and .pdf to:\n" + folder.getPath());
+alert.show();
+```
+
+- The menu is the client. It builds the request as an object and hands it to the invoker with `submit()`.
+- It does not wait for the files. The message appears straight away while the export thread does the work.
+
+#### The invoker running commands
+
+From [`ExportRunner.run()`](API-Reference#exportrunnerrun):
+
+```java
+while (!stopping || !queue.isEmpty()) {
+    try {
+        // waits up to 1 second for a command so it can notice when stopping gets set
+        Command command = queue.poll(1, TimeUnit.SECONDS);
+        if (command != null) {
+            command.execute();
+        }
+    } catch (InterruptedException e) {
+        return;
+    }
+}
+```
+
+- The runner only calls `execute()` through the `Command` interface.
+- The queue keeps commands in the order they were submitted. A snapshot clicked just before closing is still written before the final report.
+- The loop keeps going until `finish()` sets `stopping` and the queue is empty, so no waiting command is lost.
+
+#### The final report
+
+From [`TelemetryExtension.terminate()`](API-Reference#telemetryextensionterminate) (excerpt):
+
+```java
+File folder = location.getFolder();
+String name = location.nameWithTime("final");
+runner.finish(new ExportCommand(buffer, exporters, folder, name), FINAL_REPORT_WAIT_MS);
+```
+
+- The same command class is used for the third client. Only the name changes.
+- `finish()` waits at most `FINAL_REPORT_WAIT_MS` (10 seconds), so a stuck export can never stop BlueJ from closing.
+
+### Benefits of using the pattern here
+
+- **BlueJ never freezes.** Clicking the menu item only queues an object. The slow PDF writing happens on the export thread.
+- **One export at a time.** All three clients go through the same queue, so the autosave and a snapshot can never write files at the same moment. This is also why the exporters do not have to be thread safe.
+- **One command class for three requests.** The snapshot, the autosave and the final report are all `ExportCommand` objects with a different exporter list, folder and name.
+- **The final report is written before BlueJ shuts down.** The queue and `finish()` make sure waiting jobs run first, with a time limit as a safety net.
+- **Easy to test without BlueJ.** `ExportRunnerTest` submits simple commands and checks they run in order and that `finish()` stops the thread. `ExportCommandTest` checks the files are written and that one failing exporter does not stop the others.
+
+### SOLID
+
+| Principle | How this design follows it |
+|---|---|
+| **S**ingle Responsibility | `ExportCommand` does one export. `ExportRunner` only decides when commands run. The clients only decide when an export is needed. |
+| **O**pen/Closed | A new kind of background job is a new class that implements `Command`. `ExportRunner` does not change. |
+| **L**iskov Substitution | Any `Command` can be submitted to the runner, which only relies on `execute()`. |
+| **I**nterface Segregation | `Command` has one method, which is all the runner needs. |
+| **D**ependency Inversion | `ExportRunner` depends on the `Command` interface, and `ExportCommand` depends on the `Exporter` interface. Partly met: `ExportCommand` creates its own `SessionAggregator` instead of having one passed in. |
+
+### Trade-offs
+
+- **Exports wait their turn.** With one thread, a snapshot clicked during an autosave is written after it. Each export takes well under a second, so this is not noticeable.
+- **A forced shutdown can skip the final report.** If BlueJ is killed instead of closed, `terminate()` never runs. The autosave every 60 seconds is the backup for this.
+- **No undo.** The pattern can support undo, but exports only add files, so there is nothing to undo and the commands do not have an `undo()` method.
 ## SOLID principles
 
 How the design of the plugin follows each of the five SOLID principles. The design pattern pages ([Observer](#observer-pattern), [Facade](#facade-pattern), [Strategy](#strategy-pattern), [Template Method](#template-method-pattern) and [Command](#command-pattern)) have more detail for their own classes.

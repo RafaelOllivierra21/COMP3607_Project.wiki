@@ -31,9 +31,9 @@ Teachers of introductory programming cannot see how students actually work, only
 
 | Member | Student ID | Role | Contributions |
 |---|---|---|---|
-| Jon-Paul Auguste | `[student ID]` | Telemetry data collection | The BlueJ listeners and samplers (`ClassMonitor`, `CompileMonitor`, `RunMonitor`, `EditorMonitor`), `EventBuffer`, `TelemetryEvent`, `ErrorCodes` and the plugin entry point `TelemetryExtension`. JavaDoc for these classes. This page and the Observer, Facade and API Reference: Part 1 pages. |
-| Rafael Ollivierra | `[student ID]` | JSON and PDF reporting | The `report` package: the exporters (JSON and PDF), the Tools menu item, the 60 second autosave and the final report on close. Setup, Strategy, Template Method and Command pages and the use case demos. |
-| Kristopher Boodoosingh | `[student ID]` | Testing and quality | JUnit tests and JaCoCo code coverage. The Testing page and the test suite part of the video. |
+| Jon-Paul Auguste | `816044510` | Telemetry data collection | The BlueJ listeners and samplers (`ClassMonitor`, `CompileMonitor`, `RunMonitor`, `EditorMonitor`), `EventBuffer`, `TelemetryEvent`, `ErrorCodes` and the plugin entry point `TelemetryExtension`. JavaDoc for these classes. This page and the Observer, Facade and API Reference: Part 1 pages. |
+| Rafael Ollivierra | `816039648` | JSON and PDF reporting | The `report` package: the exporters (JSON and PDF), the Tools menu item, the 60 second autosave and the final report on close. Setup, Strategy, Template Method and Command pages and the use case demos. |
+| Kristopher Boodoosingh | `816035267` | Testing and quality | JUnit tests and JaCoCo code coverage. The Testing page and the test suite part of the video. |
 
 ## Scope
 

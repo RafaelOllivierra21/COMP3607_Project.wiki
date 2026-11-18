@@ -8,20 +8,20 @@ Repository: https://github.com/RafaelOllivierra21/COMP3607_Project
 
 ## Contents
 
-| Page | What is in it | Written by |
-|---|---|---|
-| [Setup and How to Run](Setup-and-How-to-Run) | Building the jar, installing it in BlueJ, using the Tools menu | Rafael |
-| [Class Diagram](Class-Diagram) | UML class diagram of the whole system | Team |
-| [API Reference: Part 1](API-Reference-Part-1) | Every class, field and method of the telemetry collection code | Jon-Paul |
-| [API Reference: Report](API-Reference-Report) | Every class, field and method of the report package | Rafael |
-| [Observer Pattern](Observer-Pattern) | How the plugin listens to BlueJ | Jon-Paul |
-| [Facade Pattern](Facade-Pattern) | `TelemetryExtension` as the single entry point | Jon-Paul |
-| [Strategy Pattern](Strategy-Pattern) | `Exporter`, `JsonExporter`, `PdfExporter` | Rafael |
-| [Template Method Pattern](Template-Method-Pattern) | `AbstractExporter` | Rafael |
-| [Command Pattern](Command-Pattern) | `Command`, `ExportCommand`, `ExportRunner` | Rafael |
-| [SOLID Principles](SOLID-Principles) | How the design follows SOLID | Team |
-| [Testing](Testing) | Test suite, coverage, how to run it | Kris |
-| [Demo Video](Demo-Video) | Walkthrough of the plugin and the tests | Team |
+| Page | What is in it |
+|---|---|
+| [Setup and How to Run](Setup-and-How-to-Run) | Building the jar, installing it in BlueJ, using the Tools menu |
+| [Class Diagram](Class-Diagram) | UML class diagram of the whole system |
+| [API Reference: Part 1](API-Reference-Part-1) | Every class, field and method of the telemetry collection code |
+| [API Reference: Report](API-Reference-Report) | Every class, field and method of the report package |
+| [Observer Pattern](Observer-Pattern) | How the plugin listens to BlueJ |
+| [Facade Pattern](Facade-Pattern) | `TelemetryExtension` as the single entry point |
+| [Strategy Pattern](Strategy-Pattern) | `Exporter`, `JsonExporter`, `PdfExporter` |
+| [Template Method Pattern](Template-Method-Pattern) | `AbstractExporter` |
+| [Command Pattern](Command-Pattern) | `Command`, `ExportCommand`, `ExportRunner` |
+| [SOLID Principles](SOLID-Principles) | How the design follows SOLID |
+| [Testing](Testing) | Test suite, coverage, how to run it |
+| [Demo Video](Demo-Video) | Walkthrough of the plugin and the tests |
 
 ## Project purpose
 

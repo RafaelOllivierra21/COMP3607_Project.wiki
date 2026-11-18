@@ -1,6 +1,6 @@
 # API Reference
 
-Every class in the project, with what each field and method is for. The text comes straight from the JavaDoc comments in the source, so the two always agree. To build the full JavaDoc pages, run `mvn clean javadoc:javadoc` and open `target/report/apidocs/index.html`.
+Every class in the project, with what each field and method is for. The text comes straight from the JavaDoc comments in the source, so the two always agree. To build the full JavaDoc pages, run `mvn clean javadoc:javadoc` and open `target/reports/apidocs/index.html`.
 
 ## Telemetry collection (`comp3607.telemetry`)
 

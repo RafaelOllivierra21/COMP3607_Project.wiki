@@ -21,7 +21,7 @@ The classes live in two Java packages. The telemetry collection classes are in `
 | Dotted line with a hollow triangle | Implements an interface (`ExportCommand` implements `Command`) |
 | Solid line with a hollow triangle | Extends a class (`JsonExporter` extends `AbstractExporter`) |
 
-Types that belong to BlueJ or to Java itself (for example `Extension`, `MenuGenerator`, `Runnable`) are left out so the diagram only shows our own classes. To keep it readable, a few minor dependencies are also not drawn: `TelemetryExtension`, `TelemetryMenu` and `AutosaveTimer` each hold the list of `Exporter` objects, and `TelemetryExtension` also creates an `ExportCommand` for the final report when BlueJ closes.
+Types that belong to BlueJ or to Java itself (for example `Extension`, `MenuGenerator`, `Runnable`) are left out so the diagram only shows our own classes. To keep it readable, a few minor dependencies are also not drawn: `TelemetryExtension`, `TelemetryMenu` and `AutosaveTimer` each hold the list of `Exporter` objects, and `TelemetryExtension` also creates an `ExportCommand` for the final report when BlueJ closes. `TelemetryExtension`, `TelemetryMenu` and `AutosaveTimer` all use `ReportLocation` to find the folder the reports are saved in.
 
 #### What each part does
 
@@ -32,6 +32,7 @@ Types that belong to BlueJ or to Java itself (for example `Extension`, `MenuGene
 | Storing | `EventBuffer`, `TelemetryEvent` | Hold the recorded events. |
 | Exporting | `Exporter`, `AbstractExporter`, `JsonExporter`, `PdfExporter` | Write the JSON and PDF files. See [Strategy Pattern](#strategy-pattern) and [Template Method Pattern](#template-method-pattern). |
 | Running exports | `Command`, `ExportCommand`, `ExportRunner`, `AutosaveTimer`, `TelemetryMenu` | Run export jobs on a background thread. See [Command Pattern](#command-pattern). |
+| Saving | `ReportLocation` | Decides which folder the reports are saved in (the open project's folder) and what the files are called. |
 | Summarising | `SessionAggregator`, `SessionSummary`, `DetailParser` | Work out totals from the events for the reports. |
 | Error codes | `ErrorCodes` | Turn compiler messages into error codes. |
 

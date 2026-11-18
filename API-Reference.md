@@ -46,7 +46,7 @@ Serves as the entry point of the BlueJ telemetry plugin and as the Facade for th
 
 ### ClassMonitor
 
-Watches the classes in the open projects and records what happens to them. It does two jobs: Source: [ClassMonitor.java](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/ClassMonitor.java)
+Watches the classes in the open projects and records what happens to them. It does this in two ways: as an Observer it is called back when a class is renamed, removed or finishes compiling, and on its own thread it scans the class list every five seconds to spot new classes. Source: [ClassMonitor.java](https://github.com/RafaelOllivierra21/COMP3607_Project/blob/main/src/main/java/comp3607/telemetry/ClassMonitor.java)
 
 | Field | Purpose |
 |---|---|

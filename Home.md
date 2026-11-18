@@ -39,14 +39,15 @@ Teachers of introductory programming cannot see how students actually work, only
    - execution events: each method or constructor run, how it ended (normal, exception or terminated) and its result;
    - method definitions: the methods found in a class each time it compiles successfully.
 2. **Store the events safely.** Several threads record events at the same time, so they all go into one thread-safe buffer.
-3. **Export the data.** Write a clean, time-stamped JSON file with session information (student ID placeholder, session start, end and duration, active and idle time, total and successful compilations, error counts, run summary and every event), and a PDF report with a table of active versus idle time, a table and bar chart of compile errors by code, and a timeline of class and method creation.
+3. **Export the data.** Write a clean, time-stamped JSON file with session information (student ID placeholder, session start, end and duration, active and idle time, total and successful compilations, error counts, run summary and every event), and a PDF report with a table of active versus idle time, a table and bar chart of compile errors by code, and a timeline of class and method creation. Both files are saved in the BlueJ project folder, named `Project_snapshot_time` (from the Tools menu), `Project_autosave` (the 60 second backup) and `Project_final_time` (written when BlueJ closes).
 4. **Export automatically and on demand.** From the BlueJ Tools menu at any time, as a JSON autosave every 60 seconds in case BlueJ crashes, and as a final report when BlueJ closes.
 5. **Meet the engineering requirements.** Java, Maven, a GitHub repository, at least three design patterns (not Singleton), SOLID design and a JUnit 5 test suite with at least 75% code coverage.
 
 ### Known limitations
 
 - BlueJ does not give the name of the method for constructors, exceptions or terminated runs, so those runs are recorded with the method name `unknown`.
-- BlueJ has no event for typing, so editors are sampled every 5 seconds. The plugin can tell that the text changed, but not how fast the student typed.
+- BlueJ has no keystroke events, so editors are sampled every 5 seconds and typing is measured as edits per active minute. The plugin can tell that the text changed, but not how fast the student typed.
+- BlueJ has to be closed and restarted between sessions, because one BlueJ run counts as one session.
 - New classes are found by comparing the class list every 5 seconds, so a class that is created and deleted within the same 5 seconds is missed.
 - `IDLE` events are recorded per class, so an editor left open while the student types in another class still produces one. The report does not use them. It counts any gap of 2 minutes or more between edits as idle time.
 

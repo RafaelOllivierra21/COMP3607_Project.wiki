@@ -331,7 +331,6 @@ Both concrete strategies extend [`AbstractExporter`](API-Reference#abstractexpor
 
 ```mermaid
 classDiagram
-    direction LR
     class Exporter {
         <<interface>>
         +export(summary, folder, name) File

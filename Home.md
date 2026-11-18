@@ -102,4 +102,3 @@ Only compiles started by the user are recorded, so BlueJ's own background compil
 | Template Method | `AbstractExporter` | [Template Method Pattern](Template-Method-Pattern) |
 | Command | `Command`, `ExportCommand`, `ExportRunner` | [Command Pattern](Command-Pattern) |
 
-The Singleton pattern is not allowed in this project. `TelemetryExtension` creates the one `EventBuffer` itself and passes it to everything that needs it.

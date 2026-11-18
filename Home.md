@@ -8,20 +8,13 @@ Repository: https://github.com/RafaelOllivierra21/COMP3607_Project
 
 ## Contents
 
-| Page | What is in it |
+| Page | What it covers |
 |---|---|
-| [Setup and How to Run](Setup-and-How-to-Run) | Building the jar, installing it in BlueJ, using the Tools menu |
-| [Class Diagram](Class-Diagram) | UML class diagram of the whole system |
-| [API Reference: Part 1](API-Reference-Part-1) | Every class, field and method of the telemetry collection code |
-| [API Reference: Report](API-Reference-Report) | Every class, field and method of the report package |
-| [Observer Pattern](Observer-Pattern) | How the plugin listens to BlueJ |
-| [Facade Pattern](Facade-Pattern) | `TelemetryExtension` as the single entry point |
-| [Strategy Pattern](Strategy-Pattern) | `Exporter`, `JsonExporter`, `PdfExporter` |
-| [Template Method Pattern](Template-Method-Pattern) | `AbstractExporter` |
-| [Command Pattern](Command-Pattern) | `Command`, `ExportCommand`, `ExportRunner` |
-| [SOLID Principles](SOLID-Principles) | How the design follows SOLID |
-| [Testing](Testing) | Test suite, coverage, how to run it |
-| [Demo Video](Demo-Video) | Walkthrough of the plugin and the tests |
+| [Home](Home) | Overview, scope and team |
+| [API Reference](API-Reference) | Every class, field and method |
+| [Design](Design) | Class diagrams, design patterns, SOLID |
+| [Setup](Setup) | How to build, install and run |
+| [Testing](Testing) | Test suite, coverage and demo video |
 
 ## Project purpose
 

@@ -62,4 +62,4 @@ Four classes are excluded from JaCoCo measurement in `pom.xml` because they act 
 
 ## Demo Video
 
-* **YouTube Link:** *(To be added)* — covers scope and team roles, executing `mvn clean test` (all 27 tests passing), walking through `SessionAggregatorTest`, `JsonExporterTest`, and `PdfExporterPageLimitTest`, inspecting the JaCoCo coverage report in `target/site/jacoco/index.html`, and demonstrating the three BlueJ use cases.
+* **YouTube Link:** https://youtu.be/3aSyQQQ-fqw

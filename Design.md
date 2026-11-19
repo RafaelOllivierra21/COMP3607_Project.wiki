@@ -330,32 +330,7 @@ Both concrete strategies extend [`AbstractExporter`](API-Reference#abstractexpor
 
 ### Class diagram
 
-```mermaid
-classDiagram
-    class Exporter {
-        <<interface>>
-        +export(summary, folder, name) File
-    }
-    class AbstractExporter {
-        <<abstract>>
-        +export(summary, folder, name) File
-    }
-    class JsonExporter
-    class PdfExporter
-    class ExportCommand {
-        -exporters : List~Exporter~
-        +execute()
-    }
-    class TelemetryExtension {
-        +startup(bluej)
-    }
-    Exporter <|.. AbstractExporter : implements
-    AbstractExporter <|-- JsonExporter : extends
-    AbstractExporter <|-- PdfExporter : extends
-    ExportCommand o-- "1..*" Exporter : runs each
-    TelemetryExtension ..> JsonExporter : creates
-    TelemetryExtension ..> PdfExporter : creates
-```
+![Strategy class diagram](images/strategy-class-diagram.png)
 
 `ExportCommand` only has an arrow to the `Exporter` interface. It has no arrow to `JsonExporter` or `PdfExporter`, which is the point of the pattern.
 
@@ -465,52 +440,9 @@ Which steps each subclass fills in:
 
 ### Class diagram
 
-```mermaid
-classDiagram
-    class Exporter {
-        <<interface>>
-        +export(summary, folder, name) File
-    }
-    class AbstractExporter {
-        <<abstract>>
-        +export(summary, folder, name) File
-        #getExtension() String*
-        #start(file)*
-        #writeSessionInfo(summary)*
-        #writeCompileInfo(summary)*
-        #finish()*
-        #writeRunInfo(summary)
-        #writeTimeline(summary)
-        #writeEvents(summary)
-    }
-    class JsonExporter {
-        -file : File
-        -root : JsonObject
-        #getExtension() String
-        #start(file)
-        #writeSessionInfo(summary)
-        #writeCompileInfo(summary)
-        #writeRunInfo(summary)
-        #writeEvents(summary)
-        #finish()
-    }
-    class PdfExporter {
-        -document : Document
-        -writer : PdfWriter
-        #getExtension() String
-        #start(file)
-        #writeSessionInfo(summary)
-        #writeCompileInfo(summary)
-        #writeRunInfo(summary)
-        #writeTimeline(summary)
-        #finish()
-    }
-    Exporter <|.. AbstractExporter : implements
-    AbstractExporter <|-- JsonExporter : extends
-    AbstractExporter <|-- PdfExporter : extends
-```
+![Template Method class diagram](images/template-method-class-diagram.png)
 
-Methods marked `*` are abstract. `#` means protected, so only the class and its subclasses can call the steps. `export()` is `final` in the code. Each subclass only lists the steps it overrides, so the hooks it leaves out (`writeTimeline()` in `JsonExporter`, `writeEvents()` in `PdfExporter`) use the empty version from `AbstractExporter`.
+Methods in italics are abstract. `#` means protected, so only the class and its subclasses can call the steps. `export()` is `final` in the code. Each subclass only lists the steps it overrides, so the hooks it leaves out (`writeTimeline()` in `JsonExporter`, `writeEvents()` in `PdfExporter`) use the empty version from `AbstractExporter`.
 
 ### How it works
 
@@ -612,50 +544,7 @@ Every client gets the folder and file name for its command from [`ReportLocation
 
 ### Class diagram
 
-```mermaid
-classDiagram
-    class Command {
-        <<interface>>
-        +execute()
-    }
-    class ExportCommand {
-        -buffer : EventBuffer
-        -exporters : List~Exporter~
-        -folder : File
-        -name : String
-        +execute()
-    }
-    class ExportRunner {
-        -queue : LinkedBlockingQueue~Command~
-        +start()
-        +submit(command)
-        +run()
-        +finish(lastCommand, maxWaitMillis)
-    }
-    class TelemetryMenu {
-        +handle(event)
-    }
-    class AutosaveTimer {
-        +run()
-    }
-    class TelemetryExtension {
-        +terminate()
-    }
-    class EventBuffer
-    class Exporter {
-        <<interface>>
-    }
-    Command <|.. ExportCommand : implements
-    ExportRunner o-- "0..*" Command : queue
-    TelemetryMenu ..> ExportCommand : creates
-    AutosaveTimer ..> ExportCommand : creates
-    TelemetryExtension ..> ExportCommand : creates
-    TelemetryMenu --> ExportRunner : submit()
-    AutosaveTimer --> ExportRunner : submit()
-    TelemetryExtension --> ExportRunner : finish()
-    ExportCommand --> EventBuffer : reads
-    ExportCommand --> Exporter : runs
-```
+![Command class diagram](images/command-class-diagram.png)
 
 `ExportRunner` only knows the `Command` interface. It never sees `ExportCommand`, the buffer or the exporters.
 
